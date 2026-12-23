@@ -5,9 +5,10 @@
 | State inspection | Existing artifacts and coverage are classified by stable identity | `VALIDATION_FAILED` or `MANUAL_REVIEW_REQUIRED` | Do not choose a write action |
 | Identity | One parent `zotero_key`; attached PDF has one `pdf_key` and real path when Fulltext is required | `PDF_NOT_FOUND` or `KEY_CONFLICT` | No MinerU, Note or Knowledge claim creation |
 | Fulltext | Valid formal Markdown, matching identifiers, images resolved; or an explicitly allowed deferred state | `FULLTEXT_FAILED` / `FULLTEXT_DEFERRED` | Do not call anything fulltext-verified |
-| Analytical Note | Formal Note exists or is created with correct identity, source links, and the canonical template structure | `NOTE_FAILED` / `NOTE_DEFERRED` / `NOTE_TEMPLATE_REPAIR_REQUIRED` | Do not ingest a paper into Knowledge |
+| CV classification | Field, `cv_tasks`, `paper_types`, named components and modules are recorded from available material using the fixed enums; or the paper is explicitly outside CV scope | `MANUAL_REVIEW_REQUIRED` or `CV_CLASSIFICATION_INCOMPLETE` | Do not force CV module selection; reclassify before Note |
+| Analytical Note | Formal Note exists or is created with correct identity, source links, and the canonical template structure; CV fields use fixed enum names | `NOTE_FAILED` / `NOTE_DEFERRED` / `NOTE_TEMPLATE_REPAIR_REQUIRED` | Do not ingest a paper into Knowledge |
 | Pair validation | Note ↔ Fulltext reciprocal paths and both keys agree when Fulltext exists | `VALIDATION_FAILED` | Stop Knowledge update |
-| Knowledge decision | Existing pages considered first; action is justified by the completed Note | `SCHEMA_REVIEW_REQUIRED` / `MANUAL_REVIEW_REQUIRED` | Do not invent a page or schema value |
-| Final validation | Applicable link, sidecar, schema, source, drift, Note-template, source-quotation, and image checks pass | `VALIDATION_FAILED` | Do not report success or append completion log |
+| Knowledge decision | Existing titles/aliases considered first; page type/category chosen from frozen enums; action justified by the completed Note | `SCHEMA_REVIEW_REQUIRED` / `MANUAL_REVIEW_REQUIRED` | Do not invent a page, duplicate, or schema value |
+| Final validation | Applicable link, sidecar, schema, source, drift, Note-template, source-quotation, comparison-condition and image checks pass | `VALIDATION_FAILED` | Do not report success or append completion log |
 
-An unavailable Fulltext may preserve a Note-only result, but it cannot upgrade a claim to `fulltext_verified`.
+An unavailable Fulltext may preserve a Note-only result, but it cannot upgrade a claim to `fulltext_verified`. A missing comparison condition is `Not Reported` and blocks an unconditional superiority claim.

@@ -13,3 +13,5 @@ python tools/init_vault.py --vault-root "E:\ResearchVault"
 ```
 
 Edit the generated `config.toml`, then run `python tools/check_environment.py`. The bundled helpers use only Python 3.11+ standard-library modules.
+
+The initializer copies the CV Analytical Note template and all ten Knowledge templates (including model architecture, dataset/benchmark, technical evolution, and research problem) only when missing. Existing Vault content is not migrated; the CV fields are optional for old pages.

@@ -1,10 +1,12 @@
 # Zotero Analytical Workflow Skills
 
-A portable set of agent Skills and local tools for the workflow:
+A portable set of agent Skills and local tools for the Computer Vision (CV) research workflow:
 
 ```text
-Zotero → MinerU Fulltext → Analytical Notes → Knowledge → Literature Retrieval
+Zotero → MinerU Fulltext → CV Classification & Module Routing → Analytical Notes → Knowledge → Literature Retrieval
 ```
+
+The analytical layer covers 22 fixed visual tasks, 16 paper types, 18 analysis modules, ten Knowledge page types, and an optional 12-value `cv_category` navigation field. CV paper comparison requires matched task, dataset/split, input resolution, backbone/pretraining, training budget, evaluation protocol, and hardware/precision conditions; missing conditions are `Not Reported`, not guessed.
 
 The repository is the canonical source for the complete workflow and for the Literature Retrieval Skill. New Vault content uses one layout: `01knowledge/`, `02vault/`, `03fulltext/`, and `模板/`. No tool requires the author's drive letters or private scripts.
 
@@ -76,10 +78,12 @@ Any value can be overridden per process with `RESEARCHVAULT_ROOT`, `ZOTERO_DATA_
 │   └── <collection>/<zotero_key>.md
 └── 模板/
     ├── 论文精读模板.md
-    └── 知识库模板/             # six canonical Knowledge templates
+    └── 知识库模板/             # ten canonical Knowledge templates
 ```
 
 New Analytical Notes go only to `02vault/`; new Fulltext goes only to `03fulltext/`. Obsidian links use `/` and paths relative to the Vault root. Historical `note/`, `论文库/`, `fulltext/`, `knowledge/`, and root-level indexes are migration inputs, not new-write destinations.
+
+The ten Knowledge templates are: theme, concept, method, relation, controversy, synthesis, model architecture (`knowledge-model`), dataset/benchmark (`knowledge-dataset`), technical evolution (`knowledge-evolution`), and research problem (`knowledge-problem`). Existing Vault pages are not migrated or rewritten automatically: `cv_category` is optional, old page types and frontmatter remain valid, and the directory layout is unchanged. New Analytical Notes use the CV template with `cv_tasks` and `paper_types`; existing notes without them remain readable.
 
 ## Quick start
 
@@ -106,11 +110,11 @@ python skills/research-vault-knowledge-maintainer/scripts/validate_research_vaul
 python tools/validate_research_vault_literature_links.py --vault "E:\ResearchVault"
 ```
 
-Both validators are read-only and accept any Vault root. The Knowledge validator checks the frozen page schema and source links. The link validator checks `zotero_key`, `pdf_key`, Note ↔ Fulltext paths, canonical placement and legacy `fulltext/` read fallback.
+Both validators are read-only and accept any Vault root. The Knowledge validator checks the ten page types, optional `cv_category`, frozen schema, claim prefixes (`REL`/`CON`/`SYN`/`MOD`/`DAT`/`EVO`/`PRB`), duplicate title/alias identities, and source links. The link validator checks `zotero_key`, `pdf_key`, Note ↔ Fulltext paths, canonical placement, legacy `fulltext/` read fallback, and the fixed `cv_tasks`/`paper_types` enums when present.
 
 ### Agent Skills workflow
 
-The repository's Skills guide the agent through paper-level ingestion, analysis, Knowledge decisions, and retrieval. These stages are not one undocumented all-in-one CLI: use the installed Skills from a Codex/compatible agent. A minimal run is: fetch one Zotero parent item → archive/convert its PDF when needed → write its Note from the bundled template → decide whether Knowledge merits an update → run both validators. The Retrieval Skill is Note-first and follows selected evidence through Fulltext to the original Zotero PDF when needed.
+The repository's Skills guide the agent through paper-level ingestion, analysis, Knowledge decisions, and retrieval. These stages are not one undocumented all-in-one CLI: use the installed Skills from a Codex/compatible agent. A minimal run is: fetch one Zotero parent item → archive/convert its PDF when needed → classify CV tasks/paper types and route analysis modules → write its Note from the bundled template → decide whether Knowledge merits an update (with duplicate identity checks) → run both validators. The Retrieval Skill is Note-first and follows selected evidence through Fulltext to the original Zotero PDF when needed; CV comparison answers keep per-paper conditions and evidence levels explicit.
 
 Install the standalone Retrieval Skill from [Research-Vault-Literature-Retrieval](https://github.com/cheneternity/Research-Vault-Literature-Retrieval). Its published Skill files mirror the canonical implementation at `skills/research-vault-literature-retrieval/` in this repository; the mirror includes a synchronization check and must be updated with the canonical source.
 
@@ -126,6 +130,8 @@ The tools never reorganize an existing Vault automatically. Back up the Vault, t
 
 The validators and retrieval instructions can read historical `fulltext/` links during transition. Update `note_path`, `fulltext_path`, reciprocal links, images, and indexes when files are migrated. Do not create new content in both old and canonical directories.
 
+CV adoption does not require a Vault migration. Re-run `init_vault.py` to copy only the four new missing Knowledge templates; existing templates, notes, and Knowledge pages with their current page types are preserved. Add `cv_category` and new page types only when creating or reviewing CV content, and never report `cv_category` as a required field.
+
 ## Troubleshooting
 
 | Symptom | What to check |
@@ -135,7 +141,7 @@ The validators and retrieval instructions can read historical `fulltext/` links 
 | `rg` missing | Optional dependency; use the agent's built-in file search or install ripgrep using your OS package manager. |
 | Vault path error | Check `paths.vault_root` or `RESEARCHVAULT_ROOT`; run `python tools/init_vault.py --vault-root <your-path>` to create missing structure. |
 | Template missing | Re-run the initializer; it copies only missing templates and leaves existing versions untouched. |
-| Knowledge validator fails | Read each `ERROR` code; page `evidence_status` is `fulltext_verified`, `note_only`, or `mixed`. Claim `note_supported` belongs in claim metadata, not page frontmatter. |
+| Knowledge validator fails | Read each `ERROR` code; page `evidence_status` is `fulltext_verified`, `note_only`, or `mixed`. Claim `note_supported` belongs in claim metadata, not page frontmatter. Check `type` against the ten page types, `cv_category` against the 12 allowed values when present, and title/alias collisions across formal pages. |
 | Note ↔ Fulltext validation fails | Check reciprocal `note_path` and `fulltext_path`, key equality, and `03fulltext/` canonical placement. Legacy `fulltext/` may be read during migration. |
 | Chinese path / Windows conversion issue | Confirm Python and MinerU have access to the path. If the installed MinerU backend fails on non-ASCII paths, set an ASCII-only `archive_root`; the source PDF remains unchanged. |
 | Zotero database is locked | Let Zotero finish sync/upgrade, close Zotero, then retry. The helper never switches to write access. |

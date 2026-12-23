@@ -7,17 +7,29 @@ import json
 import re
 from pathlib import Path
 
-PAGE_TYPES = {"knowledge-theme", "knowledge-concept", "knowledge-method", "knowledge-relation", "knowledge-controversy", "knowledge-synthesis"}
+PAGE_TYPES = {
+    "knowledge-theme", "knowledge-concept", "knowledge-method",
+    "knowledge-relation", "knowledge-controversy", "knowledge-synthesis",
+    "knowledge-model", "knowledge-dataset", "knowledge-evolution",
+    "knowledge-problem",
+}
+CV_CATEGORIES = {
+    "research-problem", "visual-model", "backbone", "algorithm-method",
+    "feature-extraction-fusion", "loss-function", "training-technique",
+    "dataset-benchmark", "evaluation-metric", "technical-evolution",
+    "technical-comparison", "open-problem",
+}
 STATUSES = {"emerging", "developing", "established", "conditional", "contested"}
 EVIDENCE = {"fulltext_verified", "note_only", "mixed"}
 AGREEMENT = {"strong", "mixed", "conflicting", "insufficient"}
 EVIDENCE_ROLE = {"direct", "mechanism", "conditional", "contextual", "related"}
 VERIFICATION = {"fulltext_verified", "note_supported", "interpretation"}
 GAP_PROVENANCE = {"evidence-backed", "interpretive"}
-CLAIM_ID = re.compile(r"^(REL|CON|SYN)-[A-Z0-9]+(?:-[A-Z0-9]+)+-\d{2}$")
+CLAIM_ID = re.compile(r"^(REL|CON|SYN|MOD|DAT|EVO|PRB)-[A-Z0-9]+(?:-[A-Z0-9]+)+-\d{2}$")
 REQUIRED = {"type", "title", "aliases", "status", "evidence_count", "source_notes", "related", "last_updated", "evidence_status"}
 SCALAR = re.compile(r"(?m)^([A-Za-z_][\w-]*):\s*(.*?)\s*$")
 LINK = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]*)?\]\]")
+LIST_ITEM = re.compile(r"^\s*-\s+(.*?)\s*$")
 
 
 def frontmatter(text: str) -> dict[str, str] | None:
@@ -25,6 +37,28 @@ def frontmatter(text: str) -> dict[str, str] | None:
     if not match:
         return None
     return {key: value.strip().strip("\"'") for key, value in SCALAR.findall(match.group(1))}
+
+
+def frontmatter_text(text: str) -> str:
+    match = re.match(r"\A---\s*\r?\n(.*?)\r?\n---(?:\r?\n|\Z)", text, re.DOTALL)
+    return match.group(1) if match else ""
+
+
+def list_field(front: str, key: str) -> list[str]:
+    """Read inline `[a, b]` or block `- a` YAML list values from frontmatter."""
+    match = re.search(rf"(?ms)^{re.escape(key)}:\s*(.*?)(?=^[A-Za-z_][\w-]*:|\Z)", front)
+    if not match:
+        return []
+    raw = match.group(1).strip()
+    if raw.startswith("[") and raw.endswith("]"):
+        items = [part.strip().strip("\"'") for part in raw[1:-1].split(",")]
+    else:
+        items = [m.group(1).strip().strip("\"'") for m in (LIST_ITEM.match(line) for line in raw.splitlines()) if m]
+    return [item for item in items if item and item not in {"[]", '""', "''"}]
+
+
+def identity(value: str) -> str:
+    return " ".join(value.split()).casefold()
 
 
 def validate(vault: Path) -> tuple[list[dict[str, str]], dict[str, int]]:
@@ -38,6 +72,7 @@ def validate(vault: Path) -> tuple[list[dict[str, str]], dict[str, int]]:
         add("ERROR", "KNOWLEDGE_ROOT", knowledge, "missing 01knowledge directory")
         return issues, {"pages": 0, "errors": 1, "warnings": 0}
     pages = 0
+    identities: dict[str, list[tuple[Path, str]]] = {}
     for path in knowledge.rglob("*.md"):
         if ".meta" in path.relative_to(knowledge).parts:
             continue
@@ -46,6 +81,10 @@ def validate(vault: Path) -> tuple[list[dict[str, str]], dict[str, int]]:
         if not data or data.get("type") not in PAGE_TYPES:
             continue
         pages += 1
+        if data.get("title"):
+            identities.setdefault(identity(data["title"]), []).append((path, "title"))
+        for alias in list_field(frontmatter_text(text), "aliases"):
+            identities.setdefault(identity(alias), []).append((path, "alias"))
         missing = REQUIRED - data.keys()
         if missing:
             add("ERROR", "SCHEMA_REQUIRED", path, "missing: " + ", ".join(sorted(missing)))
@@ -55,6 +94,9 @@ def validate(vault: Path) -> tuple[list[dict[str, str]], dict[str, int]]:
             add("ERROR", "SCHEMA_EVIDENCE_STATUS", path, f"page evidence_status must be one of {sorted(EVIDENCE)}")
         if data.get("evidence_count", "").isdigit() is False:
             add("ERROR", "EVIDENCE_COUNT", path, "evidence_count must be a non-negative integer")
+        category = data.get("cv_category", "").strip()
+        if category and category not in CV_CATEGORIES:
+            add("ERROR", "SCHEMA_CV_CATEGORY", path, f"unsupported cv_category: {category!r}")
         if data["type"] in {"knowledge-relation", "knowledge-controversy"}:
             if data["type"] == "knowledge-relation" and not {"subject", "relation", "object", "agreement"} <= data.keys():
                 add("ERROR", "RELATION_REQUIRED", path, "relation pages require subject, relation, object and agreement")
@@ -75,6 +117,16 @@ def validate(vault: Path) -> tuple[list[dict[str, str]], dict[str, int]]:
             source = vault / (relative if relative.lower().endswith(".md") else relative + ".md")
             if not source.is_file():
                 add("ERROR", "SOURCE_LINK", path, f"missing Analytical Note: {relative}")
+    for name, entries in identities.items():
+        paths = {path for path, _ in entries}
+        if len(paths) < 2:
+            continue
+        title_paths = sorted({path for path, kind in entries if kind == "title"})
+        alias_paths = sorted({path for path, kind in entries if kind == "alias"})
+        for path in title_paths[1:]:
+            add("ERROR", "DUPLICATE_TITLE", path, f"duplicate title {name!r} (also used by {title_paths[0].name})")
+        for path in alias_paths:
+            add("ERROR", "DUPLICATE_ALIAS", path, f"alias {name!r} collides with another page's title or alias")
     meta = knowledge / ".meta"
     for path in (meta / "claims").glob("*.json") if (meta / "claims").is_dir() else ():
         try:

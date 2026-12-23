@@ -1,6 +1,6 @@
 ---
 name: research-vault-ingest-orchestrator
-description: "Orchestrate the verified ResearchVault single-paper ingest workflow from Zotero identity through Fulltext, Analytical Note, Knowledge decision, validation, and append-only logging. Use only when the user explicitly identifies paper(s) to add or asks to assess the ingest state of specified paper(s)."
+description: "Orchestrate the verified ResearchVault single-paper ingest workflow from Zotero identity through Fulltext, CV paper/task classification, Analytical Note, Knowledge decision, validation, and append-only logging. Use only when the user explicitly identifies paper(s) to add or asks to assess the ingest state of specified paper(s)."
 ---
 
 # ResearchVault Ingest Orchestrator
@@ -36,6 +36,7 @@ SPECIFIED PAPER
   -> STATE INSPECTION
   -> ZOTERO IDENTITY
   -> FULLTEXT GATE
+  -> CV CLASSIFICATION & MODULE ROUTING
   -> ANALYTICAL NOTE GATE
   -> NOTE/FULLTEXT PAIR VALIDATION
   -> KNOWLEDGE INGEST DECISION
@@ -45,6 +46,10 @@ SPECIFIED PAPER
 ```
 
 At every gate, stop downstream writes on failure. Record a retryable or review state from [references/workflow-states.md](references/workflow-states.md); never label a partial result as success.
+
+CV classification is a gate, not a writing style: use [references/cv-routing.md](references/cv-routing.md) to identify the research field, the multi-label `cv_tasks` (22 fixed names), the multi-label `paper_types` (16 fixed names), named models/algorithms/techniques, and the selected analysis modules from `zotero-analytical-writer`. Pass that decision to the writer and then to the Knowledge maintainer; record it in the per-paper run record so resuming does not reclassify or duplicate pages. If the paper has no genuine CV content, keep the original workflow and do not force CV sections.
+
+For Knowledge, choose the target page by primary reusable object (model, dataset/benchmark, method, concept, evolution, research problem, relation, controversy, theme, synthesis), prefer updating an existing title/alias match, and check for duplicate pages before creating one. Carry the comparison conditions from the Note: task, dataset/split, input resolution, backbone/pretraining, training budget, protocol, and hardware/precision; missing values are `Not Reported`, never assumed defaults.
 
 For any Knowledge update, the Knowledge gate is a two-layer evidence pass: parse the Analytical Note's structured fields and sections, then search the linked `03fulltext` Markdown or original PDF for the exact result, mechanism, threshold, formula, limitation, and qualifier. The Note is the structured map; the original text is the primary evidence. A missing Fulltext leaves an individual claim at `note_supported` or deferred; page-level `evidence_status` remains `fulltext_verified`, `note_only`, or `mixed`. Never invent a quotation or page number.
 
@@ -76,9 +81,11 @@ Use exactly one mode for each request:
 - For a needed new conversion, use only a PDF-to-Markdown capability actually available and supported in the current environment, following the Fulltext Archiver's source-integrity and one-paper-at-a-time safeguards. Do not assume a runner, backend, operating system, temporary-directory convention, or processor. If no conversion capability is available, retain the accurate deferred state and explain what input/tool is needed.
 - Formal Fulltext is `03fulltext/<collection>/<zotero_key>.md`, with resolved image links and `MISSING_IMAGES = 0`. Preserve extracted body text; do not translate, summarize, polish, or Knowledge-ify it.
 - Analytical Note writing belongs solely to `zotero-analytical-writer` and represents single-paper structured understanding. For every new or explicitly normalized Note, use the active Vault's template or the bundled fallback as the structural authority; do not create a duplicate Note merely because an existing Note needs template repair.
+- CV analysis modules are loaded on demand from the writer's `references/cv-analysis-modules.md`: select by task and paper type, keep the full template section structure, and write `Not Reported` for inapplicable or missing content rather than deleting sections. Do not require every paper to use every module, and never fabricate formulas, structures, results, code, or citations from an abstract or from general knowledge.
 - When the user requires the template strictly, audit the existing Note before declaring `ALREADY_COMPLETE`. Preserve confirmed metadata, identity, links, formulas, and evidence, but reshape headings and conclusion blocks to the canonical template. Each conclusion must pair a finding with a source quotation; add PDF page numbers only after direct PDF verification or a reliable page mapping.
 - Knowledge writing belongs solely to `research-vault-knowledge-maintainer`. Before every Knowledge write, read the active Vault's template README and matching page template when available; otherwise use the single canonical template under repository `templates/知识库模板/`. Preserve the template's visible section order, tables, boundary sections, gaps, implications, and source tracking; do not substitute a short summary/source-list page. It must retain the frozen schema, Chinese-first human layer, claim sidecars, gap sidecars, and page-creation gate. Update an existing canonical page before considering a new page.
 - When the user asks for a folder, collection, research direction, or all papers, the Knowledge gate must build a coverage ledger and route every in-scope paper to at least one real-path `source_notes` list and template evidence/source section. Report total papers, Fulltext-available papers, Note-only papers, and unresolved coverage before declaring success.
+- Before creating a new CV Knowledge page, check title and alias duplicates across `01knowledge/`; update the canonical page when one exists. Use only the ten schema page types and the optional 12-value `cv_category`; do not invent a new page type or copy template-only fields into frontmatter. Preserve older pages without `cv_category` and never auto-migrate them.
 - Workflow states are not Knowledge evidence enums and must never be inserted into frozen Knowledge schema fields.
 - The visible Knowledge log remains human-readable. Keep raw `zotero_key`/`pdf_key` in the orchestrator run record or linked Note/Fulltext identity chain, not in visible Knowledge prose or the human-facing log.
 
@@ -95,3 +102,4 @@ Completion requires the final validator and the template/coverage audit to pass.
 - [Ingest gates](references/ingest-gates.md)
 - [Workflow states](references/workflow-states.md)
 - [Validation contract](references/validation-contract.md)
+- [CV classification and routing](references/cv-routing.md)

@@ -31,7 +31,19 @@ def main() -> int:
         for relative in ("01knowledge", "02vault", "03fulltext", "模板"):
             path = vault / relative
             report("PASS" if path.is_dir() else "FAIL", relative, "present" if path.is_dir() else f"missing under {vault}; run tools/init_vault.py")
-        for relative in ("论文精读模板.md", "知识库模板/综合模板.md"):
+        for relative in (
+            "论文精读模板.md",
+            "知识库模板/主题模板.md",
+            "知识库模板/概念模板.md",
+            "知识库模板/方法模板.md",
+            "知识库模板/关系模板.md",
+            "知识库模板/争议模板.md",
+            "知识库模板/综合模板.md",
+            "知识库模板/模型架构模板.md",
+            "知识库模板/数据集 Benchmark 模板.md",
+            "知识库模板/技术演进模板.md",
+            "知识库模板/研究问题模板.md",
+        ):
             path = vault / "模板" / relative
             report("PASS" if path.is_file() else "WARN", f"template {relative}", "present" if path.is_file() else "missing; initializer can copy it")
     zotero = configured_path("zotero_data_dir", config)

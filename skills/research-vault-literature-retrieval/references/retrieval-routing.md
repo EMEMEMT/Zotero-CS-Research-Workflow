@@ -9,6 +9,11 @@ Evidence trace: **Knowledge → Analytical Note → targeted Fulltext → option
 | Paper-specific | Analytical Note | Linked Fulltext | Only for methods, variables, precise result or quote | Only for page/formula/table/figure/OCR | One identified paper |
 | Concept | Knowledge concept/theme | Supporting Notes, then targeted Fulltext for a precise definition | Conditional | Conditional | Relevant Knowledge nodes and Notes |
 | Method | Knowledge method | Supporting Notes, then targeted Fulltext for parameters/implementation | Conditional | Conditional | Relevant Knowledge nodes and Notes |
+| Model / Backbone | Knowledge model | Supporting Notes, then targeted Fulltext for architecture, modules and comparison conditions | Conditional | Conditional | Model page plus linked Notes |
+| Dataset / Benchmark | Knowledge dataset | Supporting Notes, then targeted Fulltext for splits, metrics and protocol | Conditional | Conditional | Dataset/benchmark page plus linked Notes |
+| Technical evolution | Knowledge evolution | Claim-linked Notes and Papers; targeted Fulltext for lineage claims | Conditional | Conditional | Evolution page and linked Notes |
+| Research problem / Open Problem | Knowledge problem plus theme/synthesis | Supporting Notes where a recommendation or bottleneck needs grounding | Usually no | Conditional | Problem page and linked Notes |
+| Model/method comparison | Knowledge relation/controversy/synthesis | Notes' comparison matrix, then targeted Fulltext for matched conditions | Conditional | Conditional | Comparable evidence only; no unfair ranking |
 | Relationship | Knowledge relation | Claim-linked Notes, then targeted Fulltext for direction/threshold/mechanism | Conditional | Conditional | Relevant relation and evidence chain |
 | Controversy | Knowledge controversy plus relation | Competing claim-linked Notes, then targeted Fulltext | Conditional | Conditional | Directly competing/conditional evidence only |
 | Research direction / gap | Knowledge synthesis plus gap/claim maturity | Supporting Notes where a recommendation needs grounding | Usually no | No, unless an exact source issue arises | Knowledge structure and linked Notes |
@@ -22,3 +27,5 @@ Evidence trace: **Knowledge → Analytical Note → targeted Fulltext → option
 - A direct fulltext-wide search is allowed only when the user explicitly requests it or Notes/Knowledge cannot recall sufficient candidates; label it supplementary recall and then resolve each candidate through its Note.
 - Never fabricate an original definition, quotation, coefficient, formula, or method parameter from a Note or Knowledge page.
 - If the chain lacks evidence, answer that the current Vault evidence is insufficient rather than filling the gap from general model knowledge.
+- For CV comparisons, require task, dataset/split, input resolution, backbone/pretraining, training budget, evaluation protocol and hardware/precision; missing values are `Not Reported`, and differing conditions forbid unconditional performance ranking.
+- Use `cv_category` only as a navigation filter; page type and the Note/Fulltext evidence chain remain authoritative.

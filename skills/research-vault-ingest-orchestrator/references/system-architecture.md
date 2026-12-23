@@ -23,6 +23,8 @@ Zotero parent item (zotero_key)
 
 `01knowledge` is a navigation and synthesis layer, not primary scientific evidence. Evidence must remain traceable as Knowledge → Analytical Note → Fulltext → optional original PDF.
 
+The CV edition adds a classification/routing layer between Fulltext and the Analytical Note. The orchestrator resolves the paper's `cv_tasks` (22 fixed names), `paper_types` (16 fixed names), named components and analysis modules, then passes them to the writer and maintainer. The Note records the classification in frontmatter; the Knowledge layer routes to ten page types (the original six plus `knowledge-model`, `knowledge-dataset`, `knowledge-evolution`, `knowledge-problem`) with an optional 12-value `cv_category`. The Vault's physical directory layout is unchanged; classification is logical, and older pages remain valid without migration.
+
 | Layer | Responsibility | Stable identity |
 | --- | --- | --- |
 | Zotero | Parent metadata and attached source PDF | `zotero_key`, `pdf_key` |

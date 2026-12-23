@@ -1,6 +1,6 @@
 ---
 name: research-vault-literature-retrieval
-description: "ResearchVault 文献知识问题的默认检索技能。先从当前 Vault 的 Analytical Notes 定位相关论文，再按需要定向进入对应 Fulltext，必要时回到 Zotero PDF 验证。若用户明确要求基于当前项目文件检索，优先执行严格的项目文件检索后再回答。纯 Skill、代码、Git、文件整理和转换工具调试任务不自动触发文献检索。"
+description: "ResearchVault 文献知识问题的默认检索技能（计算机视觉版）。先从当前 Vault 的 Analytical Notes 定位相关论文，再按需要定向进入对应 Fulltext，必要时回到 Zotero PDF 验证。支持跨论文视觉模型、Backbone、检测/分割、特征融合、Loss、Dataset/Benchmark、评价指标、计算开销与技术演进比较。若用户明确要求基于当前项目文件检索，优先执行严格的项目文件检索后再回答。纯 Skill、代码、Git、文件整理和转换工具调试任务不自动触发文献检索。"
 ---
 
 # Research Vault Literature Retrieval
@@ -32,7 +32,8 @@ Analytical Notes 负责定位和理解论文；MinerU Fulltext 负责补充、�
 默认使用本技能处理：
 
 - 论文、概念、理论、方法、变量、数据、结论和文献证据
-- 多论文比较、研究方向、文献综述
+- CV 视觉任务、模型架构、Backbone、算法、特征提取/融合、Loss、训练策略、Dataset、Benchmark、评价指标和计算开销
+- 多论文模型/方法比较、技术演进、研究方向、文献综述、Open Problems
 - 某个说法是否被当前 Vault 支持
 
 以下纯操作任务不先执行文献检索：
@@ -86,13 +87,15 @@ Keep NOTE-FIRST RETRIEVAL. The active Vault's Knowledge area is an optional deri
 
 Classify each question with [references/retrieval-routing.md](references/retrieval-routing.md) before retrieval. For paper-specific and exact-source questions, begin directly with the Analytical Note. For broad synthesis, start from Knowledge only to identify the relevant claims/pages, then return to their supporting Notes; use targeted Fulltext only for the precise point that needs verification.
 
+CV routing covers the ten page types: theme, concept, method, relation, controversy, synthesis, model (`knowledge-model`), dataset/benchmark (`knowledge-dataset`), technical evolution (`knowledge-evolution`), and research problem (`knowledge-problem`). Use the optional `cv_category` (12 logical categories: research-problem, visual-model, backbone, algorithm-method, feature-extraction-fusion, loss-function, training-technique, dataset-benchmark, evaluation-metric, technical-evolution, technical-comparison, open-problem) only as a navigation filter; it never replaces the page type or the evidence chain.
+
 Knowledge-assisted routing does not authorize a default fulltext-wide scan, raw-key-heavy user output, or treating a Knowledge sentence as an original-paper conclusion.
 
 ## 默认 Retrieval Workflow
 
 ### STEP 1 — Understand Question
 
-判断用户主要是在问主题、相关论文、方法、变量、结论、定义、原文、页码，还是研究方向。
+判断用户主要是在问主题、相关论文、方法、变量、结论、定义、原文、页码，还是研究方向；若是 CV 问题，再判断它涉及视觉任务、模型/Backbone、算法/模块、Loss/训练、Dataset/Benchmark、评价指标、计算开销、技术演进还是 Open Problem。
 
 ### STEP 2 — Analytical-note Index
 
@@ -107,7 +110,7 @@ Knowledge-assisted routing does not authorize a default fulltext-wide scan, raw-
 
 ### STEP 3 — Analytical Note Retrieval
 
-正常文献发现先搜索本轮已解析的 Analytical Note 目录。搜索 title、theme、methodology、core_variable、key_finding、relevance、中文正文、英文术语、作者和 keywords。
+正常文献发现先搜索本轮已解析的 Analytical Note 目录。搜索 title、theme、methodology、core_variable、key_finding、relevance、cv_tasks、paper_types、模型/Backbone/模块名、dataset/benchmark/metric、中文正文、英文术语、作者和 keywords。`cv_tasks` 与 `paper_types` 是分号分隔的多标签字段，检索时可先定位再人工核对完整值。
 
 绝不能以 Fulltext 目录作为正常检索第一步。
 
@@ -115,7 +118,7 @@ Knowledge-assisted routing does not authorize a default fulltext-wide scan, raw-
 
 读取与任务规模相称的候选笔记，建立：
 
-paper、theme、method、variable、finding、relevance、zotero_key、fulltext_path。
+paper、theme、method、variable、finding、relevance、zotero_key、fulltext_path；CV 论文另记 cv_tasks、paper_types、模型/Backbone、核心模块、dataset/benchmark、metric、输入分辨率、训练预算与比较条件。
 
 单篇问题不无意义打开全文；高层综述和方法比较优先基于 Notes 回答。
 
@@ -169,7 +172,7 @@ Use MinerU Fulltext to supplement, verify, refine, trace, and quote Analytical N
 
 03fulltext/<collection>/<zotero_key>.md
 
-根据 Note 中的 building height、building volume、building lifespan、random forest、SHAP 或对应英文原句搜索。
+根据 Note 中的 module name、backbone、input resolution、loss 名称、dataset、metric 或对应英文原句搜索（例如 feature pyramid、Focal Loss、AP50、COCO val2017）。
 
 禁止默认扫描整个 Fulltext 目录。仅以下情况允许例外：
 
@@ -187,6 +190,22 @@ Use MinerU Fulltext to supplement, verify, refine, trace, and quote Analytical N
 - Fulltext 缺失时明确说明“该 analytical note 当前尚未建立 MinerU fulltext”，不得用模型记忆补论文内容。
 - 默认 Vault-only。只有用户明确要求外部论文或联网搜索时才切换外部证据模式。
 - 保持可追踪链路：问题 → 索引 → Note → zotero_key → fulltext_path → section/context → PDF page（如已验证）→ 回答。
+- CV 性能与效率结论必须带比较条件；缺少条件时写 `Not Reported`，不得直接跨论文排名。数字必须对应 `§/Fig./Table` 或已核验页码，区分作者报告结果与 AI 计算/推断。
+
+## CV 跨论文比较
+
+支持以下比较问题：模型架构、Backbone、Detection、Segmentation、Feature Extraction/Fusion、Loss Function、训练策略、Dataset、Benchmark、Evaluation Metrics、模型性能、参数量与计算量、技术路线演进、研究局限与 Open Problems。
+
+比较时必须先建立字段一致的矩阵，再讨论优劣。至少记录：视觉任务、数据集与 split、输入分辨率、Backbone、预训练/额外数据、训练预算（epoch/schedule/augmentation）、评测协议（单/多尺度、是否集成、是否 TTA）、指标定义、推理硬件与精度；可用的再记录参数量、FLOPs/MACs、显存、延迟/FPS。缺失项写 `Not Reported`，不得用常见默认值补齐。
+
+- **模型/Backbone 比较**：区分架构贡献与训练/数据贡献；受控消融、同预算对比、跨论文榜单结果分别陈述，不把榜单差异直接归因于架构。
+- **Detection/Segmentation 比较**：同时核对 AP/AP50/AP75/mAP/mIoU 的口径、backbone、输入分辨率、预训练、训练 schedule、后处理与额外数据；口径不同则不给无条件的“更好”结论，只给条件性判断。
+- **Loss/训练/模块比较**：说明基线、消融设置、数据集与 seed 数；单数据集/单 seed 的提升是条件证据，不升级为一般规律。
+- **Dataset/Benchmark 比较**：规模、类别、划分、标注方式、指标、许可与已知偏差；benchmark 结果注明协议与是否使用额外数据。
+- **技术演进**：按“前序方法 → 关键改进 → 后继工作 → 当前局限 → Open Problems”组织，继承/改进/替代关系必须有论文或 Knowledge claim 证据，不凭常识补写谱系。
+- **Open Problems**：只汇总当前 Vault 证据反复显示的瓶颈或共同局限；推断性方向必须标 `interpretation`，不得写成学界共识。
+
+每条重要结论给出来源论文、图表/章节编号（`§/Fig./Table`）、证据等级（`fulltext_verified` / `note_supported` / `interpretation`）与检索覆盖块；跨论文推断不得伪装成作者原话。若用户要求的比较条件（如统一输入分辨率或同一硬件）Vault 中不存在，明确回答“当前证据不足以做该条件下的比较”，而不是用不匹配数据硬排。
 
 ## 研究方向与跨论文比较
 
@@ -209,16 +228,16 @@ type: literature-fulltext 不得作为普通文献记录出现。物理隔离不
 
 ## 五个逻辑测试
 
-1. “有哪些论文研究建筑高度与环境绩效？”
-   `02vault/_index/` → `02vault/` Analytical Notes → 返回相关论文，不扫描 `03fulltext/`。
-2. “A、B、C 三篇如何定义 building height？”
-   Notes → 确认 A/B/C → 分别 resolve Fulltext → 只搜索三篇全文 → 比较定义。
-3. “第二篇作者关于结论的原话？”
+1. “有哪些论文研究小目标检测或特征融合？”
+   `02vault/_index/` → `02vault/` Analytical Notes（检索 cv_tasks / paper_types / 关键词）→ 返回相关论文，不扫描 `03fulltext/`。
+2. “A、B、C 三篇的检测 Head 或 Loss 有何区别？”
+   Notes → 确认 A/B/C → 分别 resolve Fulltext → 只搜索三篇全文 → 比较结构、公式与实验条件。
+3. “第二篇作者关于 mAP 提升的原话？”
    第二篇 Note → fulltext_path → Fulltext → exact quote → context。
-4. “这句话在 PDF 第几页？”
-   Note → Fulltext → page mapping 或 PDF Verify；不可靠时返回 unknown。
-5. “根据整个论文库梳理研究方向？”
-   大量 Analytical Notes → 研究框架 → 关键论文 → 选择性 Fulltext 核验，不读取几十篇全文。
+4. “这个 FPS 数字在 PDF 第几页、用什么硬件测的？”
+   Note → Fulltext → 硬件/精度上下文 → page mapping 或 PDF Verify；不可靠时返回 unknown。
+5. “根据整个论文库梳理 Backbone 技术演进或 Open Problems？”
+   大量 Analytical Notes / 相关 Knowledge 页 → 演进框架或问题清单 → 关键论文 → 选择性 Fulltext 核验，不读取几十篇全文。
 
 最终原则：
 

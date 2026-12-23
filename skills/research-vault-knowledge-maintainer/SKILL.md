@@ -1,6 +1,6 @@
 ---
 name: research-vault-knowledge-maintainer
-description: "Maintain a persistent research knowledge layer from existing analytical literature notes in the user's active Vault. Use when creating or incrementally updating cross-paper themes, concepts, methods, relationships, controversies, syntheses, indexes or logs; or when checking traceability, duplicates, conflicts and stale claims. Preserve note-first retrieval and use linked fulltexts only for targeted verification."
+description: "Maintain a persistent research knowledge layer from existing analytical literature notes in the user's active Vault. Use when creating or incrementally updating cross-paper themes, concepts, methods, relationships, controversies, syntheses, model architectures, datasets/benchmarks, technical evolutions, research problems, indexes or logs; or when checking traceability, duplicates, conflicts and stale claims. Preserve note-first retrieval and use linked fulltexts only for targeted verification."
 ---
 
 # Research Vault Knowledge Maintainer
@@ -21,14 +21,17 @@ Resolve `vault_root` from the user's explicit directory or the current agent wor
 - A same-path Analytical Note template repair is a presentation/traceability maintenance action, not by itself a new scientific contribution. Re-check source-note resolution and available validation, but do not create or revise a Knowledge Page solely because the Note was normalized to its active template.
 - Prefer updating an existing canonical page over creating a synonym. Use `aliases` for Chinese/English names and common variants.
 - Preserve disagreement. Use `agreement: mixed`, `conflicting`, or `insufficient` where the current Vault evidence does not support a single conclusion. Label explanations not stated by papers as `interpretation`.
-- Create a page only for a durable theme, recurrent method, shared relationship, real controversy, or clearly important emerging concept. Do not create one-node-per-term pages.
+- Create a page only for a durable theme, recurrent method, shared relationship, real controversy, clearly important emerging concept, reusable model/architecture, dataset/benchmark, technical lineage, or testable research problem. Do not create one-node-per-term pages.
+- CV classification rule: when creating or materially revising a CV-related page, decide first whether the primary reusable object is a model/architecture (`knowledge-model`), dataset/benchmark (`knowledge-dataset`), technical evolution (`knowledge-evolution`), research problem (`knowledge-problem`), or one of the original six types. Choose the type by the page's main reusable content, not by a keyword; a paper-mentioned method normally belongs to an existing concept/method page unless it is itself a reusable architecture.
+- Assign `cv_category` only when a clear logical category exists (see the 12 allowed values in the schema); it is optional and never replaces `type`. Do not set multiple categories in one field; use tags only if the template/README allows them, otherwise leave it empty.
+- Duplicate identity check: before creating a page, search titles and aliases across `01knowledge/`; update the canonical page if the name or alias matches. Do not create a synonym or split one object across model/method pages without a clear boundary; report unresolved conflicts instead of silently overwriting.
 - Do not alter Zotero, MinerU Fulltext, existing analytical notes, or normal paper-oriented indexes unless explicitly requested.
 
 ## Frozen schema
 
-Follow [references/knowledge-schema.md](references/knowledge-schema.md) and select the matching canonical template from [the repository template directory](../../templates/知识库模板/). That is the only maintained template source. Page-level `evidence_status` is limited to `fulltext_verified`, `note_only`, or `mixed`; claim-level verification separately allows `fulltext_verified`, `note_supported`, or `interpretation`.
+Follow [references/knowledge-schema.md](references/knowledge-schema.md) and select the matching canonical template from [the repository template directory](../../templates/知识库模板/). That is the only maintained template source. Page types are the original six plus `knowledge-model`, `knowledge-dataset`, `knowledge-evolution`, and `knowledge-problem`. The optional `cv_category` field accepts the 12 logical categories defined in the schema. Page-level `evidence_status` is limited to `fulltext_verified`, `note_only`, or `mixed`; claim-level verification separately allows `fulltext_verified`, `note_supported`, or `interpretation`.
 
-Do not invent a page type, status, agreement, evidence role, verification state, gap provenance, or top-level machine-metadata location. If current evidence cannot be expressed by the frozen schema, preserve the evidence and report `SCHEMA_REVIEW_REQUIRED` rather than creating an ad hoc field or value.
+Do not invent a page type, status, agreement, evidence role, verification state, gap provenance, cv_category value, or top-level machine-metadata location. If current evidence cannot be expressed by the frozen schema, preserve the evidence and report `SCHEMA_REVIEW_REQUIRED` rather than creating an ad hoc field or value. Existing pages without `cv_category`, and pages using the original six types, remain valid and must not be migrated or rewritten merely for schema uniformity.
 
 ## Formal Knowledge Page Discovery Rule
 
@@ -50,7 +53,7 @@ If a template change is only presentational, update the human-readable layer whi
 The template authority is the active Vault's accessible template, or the canonical repository template when the Vault has none. Before every Knowledge Page creation or material rewrite, read:
 
 1. the Vault's template README when available, otherwise the repository template README and frozen schema;
-2. the matching page template: `主题模板.md`, `概念模板.md`, `方法模板.md`, `关系模板.md`, `争议模板.md`, or `综合模板.md`;
+2. the matching page template: `主题模板.md`, `概念模板.md`, `方法模板.md`, `关系模板.md`, `争议模板.md`, `综合模板.md`, `模型架构模板.md`, `数据集 Benchmark 模板.md`, `技术演进模板.md`, or `研究问题模板.md`;
 3. the current page and its canonical aliases in `01knowledge/index.md`.
 
 Preserve the template's visible section order, heading levels, summary callout, evidence tables, boundary sections, research-gap sections, usage/implication sections, and source-tracking sections. Do not replace a template page with a short “summary + source list”, a paper-by-paper abstract dump, or a generic “来源与边界” stub. A page is not template-compliant merely because its frontmatter validates.
@@ -61,7 +64,7 @@ The template frontmatter is a writing contract; the frozen Knowledge schema is a
 
 For every paper used in a Knowledge Page, parse both layers before writing a claim:
 
-- **Structural library layer:** the Analytical Note frontmatter and structured sections (`study_area`, `data_source`, `methodology`, `core_variable`, `key_finding`, `relevance`, limitations, formulas, quotes, `zotero_key`, and `fulltext_path`).
+- **Structural library layer:** the Analytical Note frontmatter and structured sections (`study_area`, `data_source`, `methodology`, `core_variable`, `key_finding`, `relevance`, limitations, formulas, quotes, `cv_tasks`, `paper_types`, `zotero_key`, and `fulltext_path`).
 - **Original-text layer:** the linked `03fulltext` Markdown, or the original PDF when Fulltext is absent or a page-level detail needs verification. Search the original text for the exact result, definition, mechanism, threshold, formula, limitation, and qualifying condition being written.
 
 The Note supplies the structured map; the Fulltext supplies the primary evidence. Do not write a precise coefficient, threshold, formula, mechanism, or quotation from the Note alone when a linked Fulltext exists. If Fulltext is unavailable, mark the claim `note_supported`, record the missing-verification boundary, and do not invent a page number or quote.
@@ -92,7 +95,7 @@ All user-facing Knowledge titles, headings, synthesis, evidence descriptions, ga
 2. Read the active Vault's template README and matching page template when present; otherwise read the matching bundled reference template. Read the discovered Knowledge index and find canonical pages by title and aliases. Decide explicitly which pages to update, create, or leave unchanged.
 3. For each precise claim, inspect the structured Note first and then search the linked Fulltext or PDF for the exact result and its qualifiers. Record the verification state; do not treat a Note-only summary as Fulltext evidence.
 4. Update evidence lists and cross-links. Keep `evidence_count` equal to the distinct Analytical Notes in `source_notes`; add a real-path source link for every supporting paper. It is a page-coverage count, never a claim-support count.
-5. Use the six page classes only: `knowledge-theme`, `knowledge-concept`, `knowledge-method`, `knowledge-relation`, `knowledge-controversy`, and `knowledge-synthesis`. A relation page must set `subject`, `relation`, `object`, and `agreement`.
+5. Use only these ten page classes: `knowledge-theme`, `knowledge-concept`, `knowledge-method`, `knowledge-relation`, `knowledge-controversy`, `knowledge-synthesis`, `knowledge-model`, `knowledge-dataset`, `knowledge-evolution`, and `knowledge-problem`. A relation page must set `subject`, `relation`, `object`, and `agreement`. New CV pages use the common fields plus optional `cv_category`; do not add template-only fields to frontmatter.
 6. For each precise claim, record `fulltext_verified` only after targeted verification through the linked Fulltext. Otherwise use `note_supported`; use `interpretation` for a clearly labelled cross-paper inference. Page-level `evidence_status` remains a summary and may be `mixed`; never recreate English quotations from Chinese notes.
 7. Refresh the knowledge-oriented `01knowledge/index.md`, append (never rewrite) an entry in `01knowledge/log.md`, and record created/updated/unchanged pages, coverage counts, Fulltext counts, and unresolved items.
 8. Run the available Knowledge validator, if the current workspace provides one, and complete a template/coverage audit. If no validator is available, report that limitation after the manual audit. Fix only conservative structural issues; never delete a knowledge page automatically.
@@ -101,7 +104,7 @@ The lint reports page classes, orphan pages, missing evidence, broken note links
 
 ## Required frontmatter
 
-All pages require `type`, `title`, `aliases`, `status`, `evidence_count`, `source_notes`, `related`, `last_updated`, and `evidence_status`. Relation pages also require `subject`, `relation`, `object`, and `agreement`. Raw-key `supporting_papers` is not a user-facing Knowledge property.
+All pages require `type`, `title`, `aliases`, `status`, `evidence_count`, `source_notes`, `related`, `last_updated`, and `evidence_status`. Relation pages also require `subject`, `relation`, `object`, and `agreement`. All page types may optionally set `cv_category` to one of the 12 schema values; omission is valid and older pages need no migration. Raw-key `supporting_papers` is not a user-facing Knowledge property.
 
 Use statuses `emerging`, `developing`, `established`, `conditional`, or `contested`; use agreements `strong`, `mixed`, `conflicting`, or `insufficient`. `conditional` denotes evidence that changes with scale, setting, measure, or threshold; it does not by itself imply a research conflict. These are Vault-internal evidence states, not meta-analytic estimates.
 
@@ -127,7 +130,11 @@ The stable paper identity remains the `zotero_key` stored in the linked Analytic
 
 ## Claim-level Evidence Rule
 
-For important relationship, controversy, and synthesis pages, attach evidence to specific claims whenever practical. Use an explicit, readable structure: conclusion, linked note evidence, evidence type, and verification status. A page-level `evidence_status` is only a coarse summary and must not imply that every claim received the same verification.
+For important relationship, controversy, model, dataset, evolution, problem, and synthesis pages, attach evidence to specific claims whenever practical. Use an explicit, readable structure: conclusion, linked note evidence, evidence type, and verification status. A page-level `evidence_status` is only a coarse summary and must not imply that every claim received the same verification.
+
+## CV Evidence Boundary Rule
+
+For CV pages, keep claims scoped to the visual task, dataset/split, input resolution, backbone/pretraining, training budget, evaluation protocol, and inference setting actually reported. Do not turn a single-dataset result or a single-baseline ablation into a general architectural law. Record missing settings as `Not Reported`, never as an assumed default. Separate benchmark comparison, controlled ablation, theory, and observational association; label every cross-paper inference as `interpretation`. When comparing methods on speed or accuracy, state comparable hardware/precision conditions or mark the comparison conditionally.
 
 ## Evidence Role Rule
 

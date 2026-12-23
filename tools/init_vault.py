@@ -21,6 +21,10 @@ TEMPLATES = (
     ("templates/知识库模板/关系模板.md", "模板/知识库模板/关系模板.md"),
     ("templates/知识库模板/争议模板.md", "模板/知识库模板/争议模板.md"),
     ("templates/知识库模板/综合模板.md", "模板/知识库模板/综合模板.md"),
+    ("templates/知识库模板/模型架构模板.md", "模板/知识库模板/模型架构模板.md"),
+    ("templates/知识库模板/数据集 Benchmark 模板.md", "模板/知识库模板/数据集 Benchmark 模板.md"),
+    ("templates/知识库模板/技术演进模板.md", "模板/知识库模板/技术演进模板.md"),
+    ("templates/知识库模板/研究问题模板.md", "模板/知识库模板/研究问题模板.md"),
 )
 
 

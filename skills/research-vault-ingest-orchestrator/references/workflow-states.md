@@ -15,6 +15,7 @@ These states describe process progress only. They do not replace evidence roles,
 | `PDF_NOT_FOUND` | Resolved item has no usable attachment | Retry with Zotero repair/user input |
 | `KEY_CONFLICT` | Identity or attachment mapping is ambiguous | Human review required |
 | `FULLTEXT_FAILED` | MinerU/archive gate failed | Retry targeted Fulltext work only |
+| `CV_CLASSIFICATION_INCOMPLETE` | CV task/paper-type classification or module routing cannot be completed from available material | Supply/verify source material, or explicitly keep the non-CV workflow; do not guess |
 | `VALIDATION_FAILED` | A required contract check failed | Fix only the failing artifact and revalidate |
 | `SCHEMA_REVIEW_REQUIRED` | Evidence cannot be represented by frozen schema | Stop Knowledge write pending explicit migration |
 | `MANUAL_REVIEW_REQUIRED` | A non-guessable conflict or ambiguity remains | Request clarification |

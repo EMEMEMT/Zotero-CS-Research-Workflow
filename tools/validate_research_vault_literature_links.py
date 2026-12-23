@@ -9,6 +9,22 @@ from pathlib import Path
 
 FIELD = re.compile(r"(?m)^([A-Za-z_][\w-]*):\s*[\"']?([^\r\n\"']*)")
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
+CV_TASKS = {
+    "Image Classification", "Object Detection", "Semantic Segmentation",
+    "Instance Segmentation", "Panoptic Segmentation", "Object Tracking",
+    "Multi-Object Tracking", "Pose Estimation", "Action Recognition",
+    "Image Retrieval", "Image Generation", "Image Restoration",
+    "Super-Resolution", "Image Registration", "3D Reconstruction",
+    "Depth Estimation", "Optical Flow", "Visual Representation Learning",
+    "Self-Supervised Learning", "Few-shot Learning", "Domain Adaptation",
+    "Other Computer Vision Tasks",
+}
+PAPER_TYPES = {
+    "Novel Method", "Model Architecture", "Backbone Network", "Detection Method",
+    "Segmentation Method", "Tracking Method", "Representation Learning",
+    "Self-supervised Learning", "Theoretical Analysis", "Benchmark", "Dataset",
+    "Survey", "Empirical Study", "Image Generation", "Image Restoration", "3D Vision",
+}
 
 
 def fields(path: Path) -> dict[str, str]:
@@ -40,6 +56,16 @@ def validate(vault: Path) -> tuple[list[dict[str, str]], dict[str, int]]:
         data = fields(note)
         if data.get("type", "").strip() != "literature-note" and "#literature-note" not in note.read_text(encoding="utf-8-sig"):
             continue
+        for field, allowed, code in (
+            ("cv_tasks", CV_TASKS, "CV_TASK"),
+            ("paper_types", PAPER_TYPES, "PAPER_TYPE"),
+        ):
+            raw = data.get(field, "").strip()
+            if raw and raw not in {"[]", '""', "''"}:
+                values = [part.strip() for part in re.split(r"[;；]", raw) if part.strip()]
+                unknown = [value for value in values if value not in allowed]
+                if unknown:
+                    issues.append({"level": "ERROR", "code": code, "path": str(note), "detail": f"unsupported {field} value(s): {', '.join(unknown)}"})
         key = data.get("zotero_key", "").strip()
         fulltext_value = data.get("fulltext_path", "").strip()
         if not key:

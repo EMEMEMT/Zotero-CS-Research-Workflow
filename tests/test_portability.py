@@ -67,7 +67,7 @@ class PortabilityTests(unittest.TestCase):
     def test_knowledge_templates_follow_page_schema(self):
         directory = ROOT / "templates/知识库模板"
         files = list(directory.glob("*模板.md"))
-        self.assertEqual(len(files), 6)
+        self.assertEqual(len(files), 10)
         allowed_page = {"fulltext_verified", "note_only", "mixed"}
         for path in files:
             text = path.read_text(encoding="utf-8")
@@ -103,6 +103,10 @@ class PortabilityTests(unittest.TestCase):
             "tools/validate_research_vault_literature_links.py", "tools/check_environment.py",
             "tools/init_vault.py", "skills/research-vault-knowledge-maintainer/scripts/validate_research_vault_knowledge.py",
             "templates/知识库模板/综合模板.md",
+            "templates/知识库模板/模型架构模板.md",
+            "templates/知识库模板/数据集 Benchmark 模板.md",
+            "templates/知识库模板/技术演进模板.md",
+            "templates/知识库模板/研究问题模板.md",
         )
         for relative in required:
             self.assertTrue((ROOT / relative).is_file(), relative)
@@ -268,6 +272,115 @@ class PortabilityTests(unittest.TestCase):
             self.assertEqual(Path(result["pdf_path"]).resolve(), (storage / "paper.pdf").resolve())
             self.assertTrue(result["fulltext_cache"].endswith(".zotero-ft-cache"))
             self.assertEqual(before, hashlib.sha256(db_path.read_bytes()).hexdigest())
+
+
+    def test_knowledge_validator_supports_cv_page_types_and_categories(self):
+        with tempfile.TemporaryDirectory() as temp:
+            vault = Path(temp)
+            pages = vault / "01knowledge/cv"
+            pages.mkdir(parents=True)
+            (vault / "01knowledge/.meta/claims").mkdir(parents=True)
+            page_types = (
+                ("knowledge-model", "visual-model"),
+                ("knowledge-dataset", "dataset-benchmark"),
+                ("knowledge-evolution", "technical-evolution"),
+                ("knowledge-problem", "research-problem"),
+            )
+            for index, (page_type, category) in enumerate(page_types):
+                (pages / f"page-{index}.md").write_text(
+                    "---\n"
+                    f"type: {page_type}\n"
+                    f"title: Page {index}\n"
+                    "aliases: []\n"
+                    f"cv_category: {category}\n"
+                    "status: developing\n"
+                    "evidence_count: 0\n"
+                    "source_notes: []\n"
+                    "related: []\n"
+                    "last_updated: 2026-01-01\n"
+                    "evidence_status: note_only\n"
+                    "---\n\nContent.\n",
+                    encoding="utf-8",
+                )
+            (vault / "01knowledge/.meta/claims/MOD-CV-BACKBONE-01.json").write_text(json.dumps({
+                "claim_id": "MOD-CV-BACKBONE-01", "page_path": "01knowledge/cv/page-0.md",
+                "section_heading": "Findings", "normalized_statement": "Test", "statement_hash": "abc",
+                "evidence_role": "direct", "verification_state": "fulltext_verified", "source_notes": [],
+            }), encoding="utf-8")
+            issues, summary = validate_knowledge(vault)
+            self.assertEqual(summary["errors"], 0, issues)
+
+    def test_knowledge_validator_rejects_duplicate_identities_and_bad_cv_category(self):
+        with tempfile.TemporaryDirectory() as temp:
+            vault = Path(temp)
+            pages = vault / "01knowledge/cv"
+            pages.mkdir(parents=True)
+            contents = (
+                ("page-a.md", "Transformer-X", "[TX]", "knowledge-model", "visual-model"),
+                ("page-b.md", "Transformer-X", "[]", "knowledge-model", "not-a-category"),
+                ("page-c.md", "Other", "[TX]", "knowledge-model", "visual-model"),
+            )
+            for name, title, aliases, page_type, category in contents:
+                (pages / name).write_text(
+                    "---\n"
+                    f"type: {page_type}\n"
+                    f"title: {title}\n"
+                    f"aliases: {aliases}\n"
+                    f"cv_category: {category}\n"
+                    "status: developing\n"
+                    "evidence_count: 0\n"
+                    "source_notes: []\n"
+                    "related: []\n"
+                    "last_updated: 2026-01-01\n"
+                    "evidence_status: note_only\n"
+                    "---\n\nContent.\n",
+                    encoding="utf-8",
+                )
+            issues, summary = validate_knowledge(vault)
+            codes = {item["code"] for item in issues if item["level"] == "ERROR"}
+            self.assertEqual(summary["errors"], 4, issues)
+            self.assertEqual(codes, {"SCHEMA_CV_CATEGORY", "DUPLICATE_TITLE", "DUPLICATE_ALIAS"})
+
+    def test_note_validator_enforces_cv_task_and_paper_type_enums(self):
+        with tempfile.TemporaryDirectory() as temp:
+            vault = Path(temp)
+            note = vault / "02vault/cv/paper.md"
+            fulltext = vault / "03fulltext/cv/ABCD1234.md"
+            note.parent.mkdir(parents=True)
+            fulltext.parent.mkdir(parents=True)
+            fulltext.write_text("---\ntype: literature-fulltext\nzotero_key: ABCD1234\n---\nText.\n", encoding="utf-8")
+            note.write_text(
+                "---\ntype: literature-note\nzotero_key: ABCD1234\n"
+                "fulltext_path: 03fulltext/cv/ABCD1234.md\n"
+                "cv_tasks: Object Detection; Semantic Segmentation\n"
+                "paper_types: Detection Method; Benchmark\n---\n",
+                encoding="utf-8",
+            )
+            issues, summary = validate_links(vault)
+            self.assertEqual(summary["errors"], 0, issues)
+            note.write_text(
+                "---\ntype: literature-note\nzotero_key: ABCD1234\n"
+                "fulltext_path: 03fulltext/cv/ABCD1234.md\n"
+                "cv_tasks: Object Detection; Not A Task\n"
+                "paper_types: Detection Method; Made Up\n---\n",
+                encoding="utf-8",
+            )
+            issues, summary = validate_links(vault)
+            self.assertEqual(summary["errors"], 2, issues)
+            self.assertEqual({item["code"] for item in issues if item["level"] == "ERROR"}, {"CV_TASK", "PAPER_TYPE"})
+
+    def test_initializer_copies_all_ten_knowledge_templates(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            vault = base / "vault"
+            initialize(vault, base / "config.toml")
+            names = (
+                "主题模板.md", "概念模板.md", "方法模板.md", "关系模板.md", "争议模板.md",
+                "综合模板.md", "模型架构模板.md", "数据集 Benchmark 模板.md",
+                "技术演进模板.md", "研究问题模板.md",
+            )
+            for name in names:
+                self.assertTrue((vault / "模板/知识库模板" / name).is_file(), name)
 
 
 if __name__ == "__main__":
